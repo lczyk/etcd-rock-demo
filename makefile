@@ -5,26 +5,23 @@ URL=https://github.com/etcd-io/etcd/releases/download/v$(VERSION)/etcd-v$(VERSIO
 ARCHIVE=etcd-v$(VERSION)-linux-$(ARCH).tar.gz
 DIR=etcd-v$(VERSION)-linux-$(ARCH)
 
+ROCK=fe-kumquat-etcd.rock
+
 build: $(DIR) clean
 	rockcraft pack --verbosity=debug
-	mv etcd_*.rock etcd.rock
+	mv fe-kumquat-etcd*.rock $(ROCK)
 
 clean:
 	rockcraft clean
-	rm -f etcd.rock
+	rm -f $(ROCK)
 
-podman-run: etcd.rock
-	podman run -it --rm oci-archive:etcd.rock
+podman-run: $(ROCK)
+	podman run -it --rm oci-archive:$(ROCK)
 
 # === targets for downloading and extracting etcd ===
 # for this example this is done from the upstream release tarball
 
-clean-all: clean
-	rm -rf $(DIR) $(ARCHIVE)
-
-$(ARCHIVE):
+$(DIR):
 	wget $(URL)
-
-$(DIR): $(ARCHIVE)
 	tar xzf $(ARCHIVE)
 

@@ -1,4 +1,4 @@
-name: etcd
+name: fe-kumquat-etcd
 license: Apache-2.0
 version: '3.6.5'
 summary: etcd is a distributed reliable key-value store for distributed systems
