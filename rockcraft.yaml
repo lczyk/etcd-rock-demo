@@ -1,0 +1,69 @@
+name: etcd
+license: Apache-2.0
+version: '3.6.5'
+summary: etcd is a distributed reliable key-value store for distributed systems
+description: |
+  etcd provides a reliable way to store data across a cluster of machines. It is
+  used as the backing store for service discovery and shared configuration of
+  distributed systems. etcd is written in Go and uses the Raft consensus algorithm
+  to manage a highly-available replicated log.
+
+# base: ubuntu@22.04
+base: bare
+build-base: ubuntu@24.04
+
+# The platforms this ROCK should be built on and run on
+# This is a simple example which was built on arm64 hardware, hence only arm64 is enabled.
+# To build the amd64 version run the build on amd64, uncomment the amd64 line below,
+# and *make sure to copy the correct binaries into the rock*.
+platforms:
+  # amd64:
+  arm64:
+
+run_user: _daemon_
+
+environment:
+  ETCD_DATA_DIR: /var/lib/etcd
+
+services:
+  etcd:
+    override: replace
+    startup: enabled
+    summary: Start etcd
+    command: "/usr/bin/etcd"
+    environment:
+      ETCD_DATA_DIR: /var/lib/etcd
+
+parts:
+
+  # debug:
+  #   plugin: nil
+  #   stage-packages:
+  #     - coreutils_bins
+  #     - bash_bins
+
+  etcd:
+    plugin: nil
+    override-build: |
+      # put the etcd binary into the filesystem
+      mkdir -p $CRAFT_PART_INSTALL/usr/bin
+      cp /root/project/etcd-v3.5.22-linux-arm64/etcd $CRAFT_PART_INSTALL/usr/bin/etcd
+      cp /root/project/etcd-v3.5.22-linux-arm64/etcdctl $CRAFT_PART_INSTALL/usr/bin/etcdctl
+      cp /root/project/etcd-v3.5.22-linux-arm64/etcdutl $CRAFT_PART_INSTALL/usr/bin/etcdutl
+
+      # lets also include the etcd license
+      mkdir -p $CRAFT_PART_INSTALL/usr/share/doc/etcd
+      cp /root/project/LICENSE-etcd $CRAFT_PART_INSTALL/usr/share/doc/etcd/LICENSE
+
+  non-root-user:
+    plugin: nil
+    after: 
+      - etcd
+    override-prime: |
+      craftctl default
+
+      mkdir -p $CRAFT_PRIME/var/lib/etcd
+      chown -R 584792:584792 $CRAFT_PRIME/var/lib/etcd
+
+      mkdir -p $CRAFT_PRIME/var/log/etcd
+      chown -R 584792:584792 $CRAFT_PRIME/var/log/etcd
