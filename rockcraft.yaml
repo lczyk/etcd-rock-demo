@@ -8,9 +8,9 @@ description: |
   distributed systems. etcd is written in Go and uses the Raft consensus algorithm
   to manage a highly-available replicated log.
 
-# base: ubuntu@22.04
-base: bare
-build-base: ubuntu@24.04
+base: ubuntu@22.04
+# base: bare
+# build-base: ubuntu@24.04
 
 # The platforms this ROCK should be built on and run on
 # This is a simple example which was built on arm64 hardware, hence only arm64 is enabled.
