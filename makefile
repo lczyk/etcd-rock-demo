@@ -13,7 +13,7 @@ build: $(ROCK)
 
 $(ROCK): $(DIR)
 	rockcraft pack --verbosity=debug
-	mv fe-kumquat-etcd*.rock $(ROCK)
+	mv etcd*.rock $(ROCK)
 
 clean: stop
 	rockcraft clean

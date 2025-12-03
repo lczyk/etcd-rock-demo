@@ -5,8 +5,8 @@ set -eu
 
 RED='\e[31m'; GREEN='\e[32m'; YELLOW='\e[33m'; BLUE='\e[34m'; NC='\e[0m'
 
-CONTAINER_NAME="fe-kumquat-etcd-test"
-ROCK_IMAGE="oci-archive:fe-kumquat-etcd.rock"
+CONTAINER_NAME="etcd-test"
+ROCK_IMAGE="oci-archive:etcd.rock"
 CLIENT_URL="http://127.0.0.1:2379"
 PEER_URL="http://127.0.0.1:2380"
 TIMEOUT=30
