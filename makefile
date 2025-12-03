@@ -5,7 +5,7 @@ URL=https://github.com/etcd-io/etcd/releases/download/v$(VERSION)/etcd-v$(VERSIO
 ARCHIVE=etcd-v$(VERSION)-linux-$(ARCH).tar.gz
 DIR=etcd-v$(VERSION)-linux-$(ARCH)
 
-ROCK=fe-kumquat-etcd.rock
+ROCK=etcd.rock
 
 .PHONY: build clean start stop ps status test download
 
