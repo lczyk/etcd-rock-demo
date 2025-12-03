@@ -5,13 +5,11 @@ set -eu
 
 RED='\e[31m'; GREEN='\e[32m'; YELLOW='\e[33m'; BLUE='\e[34m'; NC='\e[0m'
 
-CONTAINER_NAME="etcd-rock-test"
+CONTAINER_NAME="fe-kumquat-etcd-test"
 ROCK_IMAGE="oci-archive:fe-kumquat-etcd.rock"
 CLIENT_URL="http://127.0.0.1:2379"
 PEER_URL="http://127.0.0.1:2380"
 TIMEOUT=30
-
-BACKEND="podman"
 
 _test::info() { echo -e "${BLUE}[INFO]${NC} $1" >&2; }
 _test::pass() { echo -e "${GREEN}[PASS]${NC} $1" >&2; }
@@ -19,9 +17,9 @@ _test::fail() { echo -e "${RED}[FAIL]${NC} $1" >&2; exit 1; }
 
 _test::cleanup() {
     _test::info "Cleaning up..."
-    if "$BACKEND" ps -a --format "{{.Names}}" | grep -q "^${CONTAINER_NAME}$"; then
-        "$BACKEND" stop "${CONTAINER_NAME}" &>/dev/null || true
-        "$BACKEND" rm "${CONTAINER_NAME}" &>/dev/null || true
+    if podman ps -a --format "{{.Names}}" | grep -q "^${CONTAINER_NAME}$"; then
+        podman stop "${CONTAINER_NAME}" &>/dev/null || true
+        podman rm "${CONTAINER_NAME}" &>/dev/null || true
     fi
     _test::info "Cleanup complete"
 }
@@ -32,7 +30,7 @@ _test::wait_for_etcd() {
     _test::info "Waiting for etcd to be ready (timeout: ${TIMEOUT}s)..."
     local count=0
     while [ $count -lt $TIMEOUT ]; do
-        if "$BACKEND" exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" endpoint health &>/dev/null; then
+        if podman exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" endpoint health &>/dev/null; then
             _test::pass "etcd is ready"
             return 0
         fi
@@ -43,11 +41,13 @@ _test::wait_for_etcd() {
 }
 
 _test::main() {
+    command -v podman &>/dev/null || _test::fail "podman is not installed"
+
     _test::cleanup
 
     # Test 1: Start etcd container
     _test::info "Starting etcd container: ${CONTAINER_NAME}"
-    "$BACKEND" run -d \
+    podman run -d \
         --name "${CONTAINER_NAME}" \
         -p 2379:2379 \
         -p 2380:2380 \
@@ -72,22 +72,22 @@ _test::main() {
 
     # Check endpoint health
     _test::info "Checking endpoint health"
-    HEALTH_OUTPUT=$("$BACKEND" exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" endpoint health 2>&1)
+    HEALTH_OUTPUT=$(podman exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" endpoint health 2>&1)
     echo "$HEALTH_OUTPUT" | grep -q "is healthy" || _test::fail "Endpoint health check failed: $HEALTH_OUTPUT"
 
     # Set a value
     _test::info "Putting key-value pair (foo=bar)"
-    "$BACKEND" exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" put foo bar
+    podman exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" put foo bar
     [ $? -eq 0 ] || _test::fail "Failed to put key-value pair"
 
     # Get the value
     _test::info "Getting value for key 'foo'"
-    VALUE=$("$BACKEND" exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" get foo --print-value-only)
+    VALUE=$(podman exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" get foo --print-value-only)
     [ "$VALUE" == "bar" ] || _test::fail "Retrieved incorrect value. Expected 'bar', got '$VALUE'"
 
     # Delete a key
     _test::info "Deleting key 'foo'"
-    "$BACKEND" exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" del foo
+    podman exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" del foo
     [ $? -eq 0 ] || _test::fail "Failed to delete key 'foo'"
 
     # HTTP API health check (if curl and jq are available)
@@ -111,7 +111,7 @@ _test::main() {
 
     # Test 10: Verify key is deleted
     _test::info "Verifying key 'foo' is deleted"
-    DELETED_VALUE=$("$BACKEND" exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" get foo --print-value-only 2>&1)
+    DELETED_VALUE=$(podman exec "${CONTAINER_NAME}" etcdctl --endpoints="${CLIENT_URL}" get foo --print-value-only 2>&1)
     [ -z "$DELETED_VALUE" ] || _test::fail "Key still exists with value: $DELETED_VALUE"
 
     _test::pass "ALL TESTS PASSED!"
